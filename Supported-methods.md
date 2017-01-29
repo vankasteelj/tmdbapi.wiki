@@ -1,3 +1,4 @@
+```js
 tmdb.account.details()
 
 tmdb.account.lists({account_id: ''}) // optional: account_id
@@ -239,3 +240,55 @@ tmdb.tv.episode.rate({tv_id: '', season: '', episode: '', value: ''})
 tmdb.tv.episode.unrate({tv_id: '', season: '', episode: ''})
 
 tmdb.tv.episode.videos({tv_id: '', season: '', episode: ''})
+```
+
+
+This help was generated using:
+```js
+var BASEPATH = "D:"; // <- here goes the base path were to write "logs.js"
+var _ = require('underscore'), fs = require('fs'), path = require('path');
+var methods = require('./methods.json')
+_.each(methods, function(content, name) {
+    var args_in_url = [], optionals = [];
+    var find_args_in_url = function() {
+        var match = methods[name].url.match(/\:\w+[\/?]/g)
+        if (match !== null) {
+            for (var i = 0; i < match.length; i++) {
+                args_in_url.push(match[i].replace(/\:|\/|\?|\~/g, ''));
+            }
+        }
+        var match = (methods[name].url + '~').match(/\:\w+[\~]/g);
+        if (match !== null) {
+            for (var i = 0; i < match.length; i++) {
+                var arg = match[i].split(':').pop().replace('~', '');
+                if (arg.indexOf('/') !== -1) return;
+                args_in_url.push(arg);
+            }
+        }
+        _.each(methods[name].body, function (c, n) {
+            args_in_url.push(n);
+        });
+    };
+    var find_fields = function () {
+        var match = methods[name].url.match(/(\?|\&)\w+\=/g);
+        if (match !== null) {
+            for (var i = 0; i < match.length; i++) {
+                args_in_url.push(match[i].replace(/\?|\&|=/g, ''));
+            }
+        }
+    };
+    var find_optionals = function () {
+        if (methods[name].optional && methods[name].optional.length > 0) {
+            optionals = methods[name].optional;
+        }
+    };
+    find_args_in_url();
+    find_fields();
+    find_optionals();
+    var args = args_in_url.length > 0 ? args_in_url.join(': \'\', ') + ': \'\'' : '';
+    var line = 'tmdb' + name.replace(/\//g, '.') + '({' + args + '})';
+    if (optionals.length > 0) line += ' // optional: ' + optionals.join(', ');
+    line = line.replace('{}', '');
+    fs.appendFileSync(path.join(BASEPATH, 'logs.js'), '\n\n' + line);
+});
+```
